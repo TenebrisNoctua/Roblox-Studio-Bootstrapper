@@ -1,6 +1,6 @@
-local Color = require("@Luwow/color")
-local UDim = require("@Luwow/udim")
-local UDim2 = require("@Luwow/udim2")
+local Color = require("@Noctua/color")
+local UDim = require("@Noctua/udim")
+local UDim2 = require("@Noctua/udim2")
 local task = require("@Luwow/task")
 
 local Packages = require("@Frontend/Packages")
@@ -8,6 +8,7 @@ local Types = require("@Frontend/Types")
 local Style = require("@Frontend/Style")
 
 local DialogWindow = require("@Frontend/components/DialogWindow")
+local WindowManager = require("@Frontend/managers/WindowManager")
 local ProgressBar = require("@Frontend/components/ProgressBar")
 local VirtualList = require("@Frontend/components/VirtualList")
 
@@ -47,7 +48,7 @@ export type BootstrapContext = {
 	UIManager: any,
 	-- Whether closing the window ends the program
 	ExitOnClose: boolean,
-	-- Set by the page: the window's OnCloseRequested and OnClosed
+	-- Set by the window's OnCloseRequested and OnClose
 	CloseRequested: (() -> ())?,
 	Closed: (() -> ())?
 }
@@ -110,7 +111,7 @@ local function closeRequested(page: Page)
 	local result = DialogWindow.show({
 		Title = "Warning",
 		Content = "The installation has not finished yet!\n"
-			.. "Closing this window will exit the mod manager.\n"
+			.. "Closing this window will exit the bootstrapper.\n"
 			.. "Are you sure you want to continue?",
 		PrimaryButtonText = "Yes",
 		CloseButtonText = "No",
@@ -228,7 +229,7 @@ return function(scope: Scope, callbacks: Callbacks, context: BootstrapContext): 
 				return
 			end
 			page.ProgrammaticClose = true
-			context.Window:Close()
+			WindowManager.close(context.Window)
 		end,
 
 		Window = nil,

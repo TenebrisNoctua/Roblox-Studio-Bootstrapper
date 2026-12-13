@@ -1,7 +1,7 @@
-local gui = require("@Luwow/udc")
+local gui = require("@Noctua/udc")
 local signal = require("@Luwow/signal")
-local UDim = require("@Luwow/udim")
-local UDim2 = require("@Luwow/udim2")
+local UDim = require("@Noctua/udim")
+local UDim2 = require("@Noctua/udim2")
 
 local Packages = require("@Frontend/Packages")
 local Types = require("@Frontend/Types")
@@ -209,7 +209,7 @@ function DialogWindow.create(options: DialogOptions): Dialog
 		TopMost = true,
 		Owner = options.Owner,
 		Modal = options.Owner ~= nil,
-		OnClosed = function()
+		OnClose = function()
 			closed = true
 			complete("None")
 			finished:Fire(result)

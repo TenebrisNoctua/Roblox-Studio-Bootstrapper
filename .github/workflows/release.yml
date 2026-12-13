@@ -57,7 +57,7 @@ jobs:
           else
             gh release create "$VERSION" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
               --title "$VERSION" --generate-notes --draft \
-              --notes "Built with Luwow ${{ steps.versions.outputs.luwow_version }} and Extended-Libraries ${{ steps.versions.outputs.libraries_version }}."
+              --notes "Built with Luwow ${{ steps.versions.outputs.luwow_version }}, with Extended-Libraries ${{ steps.versions.outputs.libraries_version }} bound in."
           fi
 
   build:
@@ -79,27 +79,32 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Download Luwow and the libraries
-        run: |
-          gh release download "$LUWOW_VERSION" --repo "$LUWOW_REPOSITORY" \
-            --pattern "luwow-v*-${{ matrix.os.name }}.zip" --output luwow.zip
-          gh release download "$LIBRARIES_VERSION" --repo "$LIBRARIES_REPOSITORY" \
-            --pattern "luwow-libraries-*-${{ matrix.os.name }}.zip" --output libraries.zip
-          mkdir -p luwow-release/bin luwow-release/libraries
-          unzip -q luwow.zip -d luwow-release/bin
-          unzip -q libraries.zip -d luwow-release/libraries
-          chmod +x luwow-release/bin/* || true
-          ls -l luwow-release/bin luwow-release/libraries/libraries
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ env.LIBRARIES_REPOSITORY }}
+          ref: ${{ env.LIBRARIES_VERSION }}
+          submodules: recursive
+          path: extended-libraries
 
+      - name: Build Luwow with the libraries bound in
+        run: |
+          cmake -S extended-libraries -B luwow-static -D CMAKE_BUILD_TYPE=Release \
+            -D "RELEASE_VERSION=$LUWOW_VERSION" -D STATIC_BUILD=ON
+          cmake --build luwow-static --config Release --parallel 4
+          compile="$(find luwow-static/bin \( -name compile -o -name compile.exe \) -type f | head -n 1)"
+          echo "LUWOW_BIN=$(dirname "$compile")" >> "$GITHUB_ENV"
+          ls -l "$(dirname "$compile")"
+
+      # The executable has the libraries in it, so its bundled config loads no DLLs
       - name: Compile and bundle
         run: |
           windowed=""
           [ "$RUNNER_OS" = "Windows" ] && windowed="-w"
+          sed '/dlls = /d' .config.luau > release.config.luau
           mkdir -p dist
-          "luwow-release/bin/compile$EXE" -c .config.luau -s ./src/main.luau ./src ./Packages -a ./assets \
+          "$LUWOW_BIN/compile$EXE" -c release.config.luau -s ./src/main.luau ./src ./Packages -a ./assets \
             -f optimizationlevel=2 -e "dist/RobloxStudioModManager$EXE" $windowed
-          cp -r luwow-release/libraries/libraries dist/libraries
-          ls -l dist dist/libraries
+          ls -l dist
 
       # The data appended after runpackage's signature mustn't stop macOS from running it. Started for a few
       # seconds, it's only a failure when the system kills it.
@@ -127,9 +132,9 @@ jobs:
         run: |
           name="RobloxStudioModManager-${VERSION}-${{ matrix.os.name }}"
           if [ "$RUNNER_OS" = "Windows" ]; then
-            (cd dist && 7z a -tzip "../${name}.zip" "RobloxStudioModManager$EXE" libraries > /dev/null)
+            (cd dist && 7z a -tzip "../${name}.zip" "RobloxStudioModManager$EXE" > /dev/null)
           else
-            (cd dist && zip -qry "../${name}.zip" "RobloxStudioModManager$EXE" libraries)
+            (cd dist && zip -qry "../${name}.zip" "RobloxStudioModManager$EXE")
           fi
           ls -l "${name}.zip"
 

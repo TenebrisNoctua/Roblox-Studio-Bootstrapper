@@ -1,6 +1,6 @@
-const Color = require("@Luwow/color")
-const UDim2 = require("@Luwow/udim2")
-const system = require("@Luwow/os")
+const Color = require("@Noctua/color")
+const UDim2 = require("@Noctua/udim2")
+const system = require("@Noctua/os")
 
 const Packages = require("@Frontend/Packages")
 const Types = require("@Frontend/Types")
@@ -9,8 +9,7 @@ const Foundation = Packages.Foundation
 const IS_MAC = system.platform() == "macos"
 
 local Style = {
-	-- The window backdrop, and the text on it
-	BACKGROUND = { Color3 = Color.fromRGB(32, 32, 32), Transparency = 0 },
+	-- The text on the windows' backdrop
 	TEXT = { Color3 = Color.new(1, 1, 1), Transparency = 0 },
 	FADED_TEXT = { Color3 = Color.new(1, 1, 1), Transparency = 0.4 },
 	-- BorderBrush="Gray" lines

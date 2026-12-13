@@ -1,6 +1,6 @@
-local gui = require("@Luwow/udc")
-local system = require("@Luwow/os")
-local UDim2 = require("@Luwow/udim2")
+local gui = require("@Noctua/udc")
+local system = require("@Noctua/os")
+local UDim2 = require("@Noctua/udim2")
 local task = require("@Luwow/task")
 
 local Packages = require("@Frontend/Packages")
@@ -24,6 +24,7 @@ local WindowManager = {
 
 local appScope: Types.Scope? = nil
 local exiting = false
+local closers: { [any]: () -> () } = {}
 
 --// Types
 
@@ -45,7 +46,7 @@ export type WindowOptions = {
 	PreventClose: boolean?,
 	OnCloseRequested: (() -> ())?,
 	-- Called once it's closed, by the user or by code, before its scope is cleaned
-	OnClosed: (() -> ())?,
+	OnClose: (() -> ())?,
 	-- Builds the window's content, the children of its root view
 	Content: (scope: Scope) -> any
 }
@@ -77,6 +78,26 @@ function WindowManager.create(options: WindowOptions): (any, Scope)
 	local scope = ScopeManager.createScope()
 	local overlay: any = nil
 	local window: any = nil
+	local isClosed = false
+
+	-- Calls OnClose, then cleans its scope, which destroys the window
+	local function close()
+		if isClosed then
+			return
+		end
+		isClosed = true
+		closers[window] = nil
+		forget(window)
+		OverlayManager.release(overlay)
+		if options.OnClose and not exiting then
+			options.OnClose()
+		end
+		ScopeManager.cleanScope(scope)
+
+		if not exiting then
+			task.defer(system.releaseMemory)
+		end
+	end
 
 	window = gui.createWindow({
 		Title = options.Title,
@@ -97,20 +118,9 @@ function WindowManager.create(options: WindowOptions): (any, Scope)
 				OverlayManager.activate(overlay)
 			end
 		end,
-		OnClosed = function()
-			forget(window)
-			OverlayManager.release(overlay)
-			if options.OnClosed and not exiting then
-				options.OnClosed()
-			end
-			ScopeManager.cleanScope(scope)
-
-			-- A closed window's controls and their states are garbage now
-			if not exiting then
-				task.defer(system.releaseMemory)
-			end
-		end
+		OnClose = close
 	})
+	closers[window] = close
 
 	-- Cleaned last, after the controls in it
 	table.insert(scope, function()
@@ -145,8 +155,7 @@ function WindowManager.create(options: WindowOptions): (any, Scope)
 			Foundation.View {
 				scope = scope,
 				Name = "RootGrid",
-				backgroundStyle = Style.BACKGROUND,
-				tag = "size-full",
+				tag = "size-full bg-surface-0",
 				children = options.Content(scope)
 			},
 		}
@@ -167,12 +176,12 @@ function WindowManager.hide(window: any)
 	window:Hide()
 end
 
--- Closes the window, which calls its OnClosed and cleans its scope
+-- Closes the window, which calls its OnClose and cleans its scope
 function WindowManager.close(window: any)
-	if window.Destroyed then
-		return
+	local close = closers[window]
+	if close then
+		close()
 	end
-	window:Close()
 end
 
 
@@ -188,9 +197,10 @@ function WindowManager.waitForLayout(instance: any)
 	end
 end
 
--- Destroys every window without calling their OnClosed. Once none is left, the program ends.
+-- Destroys every window without calling their OnClose. Once none is left, the program ends.
 function WindowManager.closeAll()
 	exiting = true
+	table.clear(closers)
 	for i = #WindowManager.Windows, 1, -1 do
 		local window = WindowManager.Windows[i]
 		WindowManager.Windows[i] = nil

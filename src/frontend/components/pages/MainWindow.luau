@@ -1,5 +1,5 @@
-local UDim = require("@Luwow/udim")
-local UDim2 = require("@Luwow/udim2")
+local UDim = require("@Noctua/udim")
+local UDim2 = require("@Noctua/udim2")
 local task = require("@Luwow/task")
 
 local Packages = require("@Frontend/Packages")
@@ -91,7 +91,7 @@ end
 local function promptNewRelease(page: Page, releaseTag: string)
 	local result = DialogWindow.show({
 		Title = "Update available!",
-		Content = "There's a new version of the mod manager available!\n"
+		Content = "There's a new version of the bootstrapper available!\n"
 			.. "This version is likely broken or no longer supported.\n"
 			.. "Would you like to check it out?",
 		PrimaryButtonText = "Yes",
@@ -361,7 +361,7 @@ local function createHeader(scope: Scope, states: MainStates): any
 						Font = Style.LIGHT_FONT,
 						FontSize = TITLE_FONT_SIZE,
 					}),
-					createLabel(scope, "Mod Manager", 2, {
+					createLabel(scope, "Bootstrapper", 2, {
 						Size = UDim2.new(1, 0, 0, TITLE_LINE_HEIGHT),
 						TextXAlignment = "Center",
 						Font = Style.LIGHT_FONT,
@@ -488,8 +488,8 @@ local function createFields(scope: Scope, page: Page): any
 				onChanged = function(text: string)
 					states.ChannelToken:set(text)
 				end,
-				-- ChannelTokenBox_LostFocus
 				onFocusLost = function()
+					states.TargetVersionEnabled:set(false)
 					debounceVersionHistory(page)
 				end,
 			}),

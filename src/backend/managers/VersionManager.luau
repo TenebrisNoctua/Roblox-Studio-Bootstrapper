@@ -1,6 +1,4 @@
-const process = require("@Luwow/process")
-
-const Http = require("@Backend/tools/Http")
+const process = require("@Noctua/process")
 
 const ClientVersionInfo = require("@Backend/classes/ClientVersionInfo")
 const StudioDeployLogs = require("@Backend/classes/StudioDeployLogs")
@@ -11,7 +9,7 @@ const REPO_NAME = "Roblox-Studio-Mod-Manager"
 const REPO_BRANCH = "main"
 
 local Manager = {
-	ReleaseTag = "v2026.11.01",
+	ReleaseTag = "v2026.12.14",
 	BaseConfigUrl = `https://raw.githubusercontent.com/{REPO_OWNER}/{REPO_NAME}/{REPO_BRANCH}/Config/`,
 	AllowUnsupportedVersions = false
 }

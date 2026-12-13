@@ -1,5 +1,5 @@
 local isLuwow = require("../isLuwow")
-local Color3 = if isLuwow then require("@Luwow/color") else Color3
+local Color3 = if isLuwow then require("@Noctua/color") else Color3
 local Enum = if isLuwow then { Font = require("../LuwowFonts") } else Enum
 
 return function(scale)

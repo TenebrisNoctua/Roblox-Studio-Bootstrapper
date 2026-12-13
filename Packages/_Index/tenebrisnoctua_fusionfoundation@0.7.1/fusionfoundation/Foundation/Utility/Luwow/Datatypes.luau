@@ -34,13 +34,13 @@ if not isLuwow then
 end
 
 local Fusion = PackageManager.getPackage("Fusion")
-local Color = require("@Luwow/color")
-local LuwowRect = require("@Luwow/rect")
+local Color = require("@Noctua/color")
+local LuwowRect = require("@Noctua/rect")
 
 local runtime = Fusion.Runtime
 
-Datatypes.UDim = require("@Luwow/udim")
-Datatypes.UDim2 = require("@Luwow/udim2")
+Datatypes.UDim = require("@Noctua/udim")
+Datatypes.UDim2 = require("@Noctua/udim2")
 local luwowTask = require("@Luwow/task")
 local FRAME = 1 / 60
 local task = table.clone(luwowTask)

@@ -1,4 +1,4 @@
-local UDim2 = require("@Luwow/udim2")
+local UDim2 = require("@Noctua/udim2")
 local task = require("@Luwow/task")
 
 local Packages = require("@Frontend/Packages")

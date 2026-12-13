@@ -13,10 +13,10 @@
 
 local task = require("@Luwow/task")
 local io = require("@Luwow/io")
-local Color = require("@Luwow/color")
-local UDim = require("@Luwow/udim")
-local UDim2 = require("@Luwow/udim2")
-local Rect = require("@Luwow/rect")
+local Color = require("@Noctua/color")
+local UDim = require("@Noctua/udim")
+local UDim2 = require("@Noctua/udim2")
+local Rect = require("@Noctua/rect")
 
 local Types = require("../Types")
 local External = require("../External")

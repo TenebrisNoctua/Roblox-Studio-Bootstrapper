@@ -87,10 +87,10 @@ if not isLuwow then
 	return table.freeze(Instances)
 end
 
-local Color = require("@Luwow/color")
+local Color = require("@Noctua/color")
 local fs = require("@Luwow/fs")
-local LuwowRect = require("@Luwow/rect")
-local UDim2 = require("@Luwow/udim2")
+local LuwowRect = require("@Noctua/rect")
+local UDim2 = require("@Noctua/udim2")
 local RobloxAssets = require("./RobloxAssets")
 local RobloxContent = require("./RobloxContent")
 local task = require("@Luwow/task")

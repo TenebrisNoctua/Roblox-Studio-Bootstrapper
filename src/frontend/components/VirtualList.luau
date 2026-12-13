@@ -1,4 +1,4 @@
-const UDim2 = require("@Luwow/udim2")
+const UDim2 = require("@Noctua/udim2")
 const task = require("@Luwow/task")
 
 const Packages = require("@Frontend/Packages")

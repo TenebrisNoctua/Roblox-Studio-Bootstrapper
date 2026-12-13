@@ -1,5 +1,5 @@
 const fs = require("@Luwow/fs")
-const process = require("@Luwow/process")
+const process = require("@Noctua/process")
 
 const Paths = require("@Backend/tools/Paths")
 const Platform = require("@Backend/tools/Platform")

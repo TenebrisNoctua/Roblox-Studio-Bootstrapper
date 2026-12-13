@@ -1,5 +1,5 @@
-const os = require("@Luwow/os")
-const process = require("@Luwow/process")
+const os = require("@Noctua/os")
+const process = require("@Noctua/process")
 
 const CLASSES_KEY = "HKCU/SOFTWARE/Classes"
 

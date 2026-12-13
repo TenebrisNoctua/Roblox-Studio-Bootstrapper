@@ -1,5 +1,5 @@
-const UDim = require("@Luwow/udim")
-const UDim2 = require("@Luwow/udim2")
+const UDim = require("@Noctua/udim")
+const UDim2 = require("@Noctua/udim2")
 
 const Packages = require("@Frontend/Packages")
 const Types = require("@Frontend/Types")

@@ -2,7 +2,8 @@ return {
     luau = {
         languagemode = "strict",
         aliases = {
-            Luwow = "./types",
+            Luwow = "./types/Luwow",
+            Noctua = "./types/Noctua",
             App = "./src",
             Frontend = "./src/frontend",
             Backend = "./src/backend",

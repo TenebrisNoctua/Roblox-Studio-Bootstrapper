@@ -20,7 +20,7 @@
 	and Roblox's transparencies become the alpha of Luwow's Colors.
 ]]
 
-local Color = require("@Luwow/color")
+local Color = require("@Noctua/color")
 
 export type Properties = {[string]: any}
 

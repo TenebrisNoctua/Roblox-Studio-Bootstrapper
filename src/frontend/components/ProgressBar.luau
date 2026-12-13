@@ -1,6 +1,6 @@
-local Color = require("@Luwow/color")
-local UDim = require("@Luwow/udim")
-local UDim2 = require("@Luwow/udim2")
+local Color = require("@Noctua/color")
+local UDim = require("@Noctua/udim")
+local UDim2 = require("@Noctua/udim2")
 
 local Packages = require("@Frontend/Packages")
 local Types = require("@Frontend/Types")

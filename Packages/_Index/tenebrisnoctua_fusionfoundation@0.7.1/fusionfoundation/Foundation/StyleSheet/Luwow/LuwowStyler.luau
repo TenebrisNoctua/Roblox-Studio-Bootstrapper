@@ -23,8 +23,8 @@
 	and pseudo-instances no rule asks for anymore are destroyed.
 ]]
 
-local UDim = require("@Luwow/udim")
-local UDim2 = require("@Luwow/udim2")
+local UDim = require("@Noctua/udim")
+local UDim2 = require("@Noctua/udim2")
 
 local LuwowProperties = require("./LuwowProperties")
 local Instances = require("../../Utility/Luwow/Instances")

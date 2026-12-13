@@ -82,11 +82,11 @@ function Manager.createUI(): Types.MainStates
 	local states: Types.MainStates
 
 	local window = WindowManager.create({
-		Title = "Roblox Studio Mod Manager",
+		Title = "Roblox Studio Bootstrapper",
 		Size = vector.create(410, 410, 0),
 		Resizable = false,
 		-- Closing the main window ends the program
-		OnClosed = function()
+		OnClose = function()
 			Manager.Pages.Main = nil
 			Manager.exit()
 		end,
@@ -129,7 +129,7 @@ function Manager.openBootstrapWindow(exitWhenClosed: boolean?): BootstrapStates
 				context.CloseRequested()
 			end
 		end,
-		OnClosed = function()
+		OnClose = function()
 			if Manager.Pages.Bootstrap == states then
 				Manager.Pages.Bootstrap = nil
 			end
@@ -166,7 +166,7 @@ function Manager.openFlagEditor()
 		Title = "Flag Editor",
 		Size = vector.create(560, 760, 0),
 		Resizable = false,
-		OnClosed = function()
+		OnClose = function()
 			if Manager.Pages.FlagEditor == states then
 				Manager.Pages.FlagEditor = nil
 			end

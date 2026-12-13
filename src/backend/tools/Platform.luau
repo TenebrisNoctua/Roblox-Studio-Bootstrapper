@@ -1,4 +1,4 @@
-const os = require("@Luwow/os")
+const os = require("@Noctua/os")
 
 local Platform = {
 	-- Stands in for the system the program runs on.

@@ -1,5 +1,5 @@
 --!nonstrict
-local gui = require("@Luwow/udc")
+local gui = require("@Noctua/udc")
 local fs = require("@Luwow/fs")
 
 local RobloxAssets = require("./RobloxAssets")

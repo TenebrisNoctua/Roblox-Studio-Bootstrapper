@@ -1,13 +1,12 @@
 -- This is the type system for the UDim2 API as it exists in C++ code.
 
-local udim = require("@Luwow/udim")
+local udim = require("@Noctua/udim")
 
 export type UDim = udim.UDim
 
 --[=[
-	A UDim for each axis, like Roblox's UDim2, used for positions and sizes, printed as
-	"{1, -20}, {0, 40}". UDim2s are immutable and support +, - between them, and * and / with numbers.
-	The css library turns CSS sizes such as "calc(100% - 20px) 40px" into UDim2s.
+	A UDim for each axis, used for positions and sizes, printed as
+	"{1, -20}, {0, 40}". 
 ]=]
 export type UDim2 = typeof(setmetatable(
 	{} :: {
@@ -55,8 +54,7 @@ export type Library = {
 	--[=[
 		Pixels, from two numbers or a vector.
 	]=]
-	fromOffset: ((x: number?, y: number?) -> UDim2) & ((pixels: vector) -> UDim2),
-
+	fromOffset: ((x: number?, y: number?) -> UDim2) & ((pixels: vector) -> UDim2)
 }
 
 return table.freeze({} :: Library)

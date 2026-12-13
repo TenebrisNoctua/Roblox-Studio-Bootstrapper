@@ -29,9 +29,9 @@
 	listens to their pointer events, unless their Active is set.
 ]]
 
-local gui = require("@Luwow/udc")
-local Rect = require("@Luwow/rect")
-local UDim2 = require("@Luwow/udim2")
+local gui = require("@Noctua/udc")
+local Rect = require("@Noctua/rect")
+local UDim2 = require("@Noctua/udim2")
 
 local External = require("../External")
 
