@@ -103,7 +103,7 @@ jobs:
           sed '/dlls = /d' .config.luau > release.config.luau
           mkdir -p dist
           "$LUWOW_BIN/compile$EXE" -c release.config.luau -s ./src/main.luau ./src ./Packages -a ./assets \
-            -f optimizationlevel=2 -e "dist/RobloxStudioModManager$EXE" $windowed
+            -f optimizationlevel=2 -e "dist/RobloxStudioLuauBootstrapper$EXE" $windowed
           ls -l dist
 
       # The data appended after runpackage's signature mustn't stop macOS from running it. Started for a few
@@ -112,7 +112,7 @@ jobs:
         if: runner.os == 'macOS'
         run: |
           cd dist
-          ./RobloxStudioModManager &
+          ./RobloxStudioLuauBootstrapper &
           pid=$!
           sleep 8
           if kill -0 "$pid" 2> /dev/null; then
@@ -130,16 +130,16 @@ jobs:
 
       - name: Pack
         run: |
-          name="RobloxStudioModManager-${VERSION}-${{ matrix.os.name }}"
+          name="RobloxStudioLuauBootstrapper-${VERSION}-${{ matrix.os.name }}"
           if [ "$RUNNER_OS" = "Windows" ]; then
-            (cd dist && 7z a -tzip "../${name}.zip" "RobloxStudioModManager$EXE" > /dev/null)
+            (cd dist && 7z a -tzip "../${name}.zip" "RobloxStudioLuauBootstrapper$EXE" > /dev/null)
           else
-            (cd dist && zip -qry "../${name}.zip" "RobloxStudioModManager$EXE")
+            (cd dist && zip -qry "../${name}.zip" "RobloxStudioLuauBootstrapper$EXE")
           fi
           ls -l "${name}.zip"
 
       - name: Upload
-        run: gh release upload "$VERSION" RobloxStudioModManager-*.zip --repo "$GITHUB_REPOSITORY" --clobber
+        run: gh release upload "$VERSION" RobloxStudioLuauBootstrapper-*.zip --repo "$GITHUB_REPOSITORY" --clobber
 
   publish:
     needs: build

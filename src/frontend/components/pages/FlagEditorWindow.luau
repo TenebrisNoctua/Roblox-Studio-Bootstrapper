@@ -1,4 +1,3 @@
-local Color = require("@Noctua/color")
 local UDim = require("@Noctua/udim")
 local UDim2 = require("@Noctua/udim2")
 
@@ -11,6 +10,7 @@ local FlagCreatorDialog = require("@Frontend/components/FlagCreatorDialog")
 local BusyOverlay = require("@Frontend/components/BusyOverlay")
 local Notification = require("@Frontend/components/Notification")
 local VirtualList = require("@Frontend/components/VirtualList")
+local BaseTextInput = require("@Foundation/Components/BaseTextInput")
 
 local Foundation = Packages.Foundation
 
@@ -18,7 +18,7 @@ local Button = Foundation.Button
 local Divider = Foundation.Divider
 local Dropdown = Foundation.Dropdown
 local Icon = Foundation.Icon
-local SearchInput = Foundation.SearchInput
+local Image = Foundation.Image
 local SegmentedControl = Foundation.SegmentedControl
 local TextInput = Foundation.TextInput
 local ThemeProvider = Foundation.ThemeProvider
@@ -31,6 +31,7 @@ local IconName = Foundation.Enums.IconName
 local InputSize = Foundation.Enums.InputSize
 local InputVariant = Foundation.Enums.InputVariant
 local PopoverSide = Foundation.Enums.PopoverSide
+local Radius = Foundation.Enums.Radius
 
 local unwrap = Foundation.Utility.unwrap
 
@@ -44,7 +45,7 @@ local COLUMN_SPACING = 8
 local TAB_STRIP_HEIGHT = 52
 local DIVIDER_HEIGHT = 8
 local CONTENT_TOP = TAB_STRIP_HEIGHT + DIVIDER_HEIGHT
--- A small input's height, the toolbars' rows
+-- A small input's height, the search box's, the toolbars' rows
 local TOOLBAR_HEIGHT = 32
 -- The space above a tab's toolbar, a little less than around the rest of its content
 local CONTENT_TOP_PADDING = 8
@@ -65,11 +66,11 @@ local VALUE_WIDTH = 2 / 6
 local ITEM_INSET_X = 4
 local ITEM_INSET_Y = 2
 local ITEM_RADIUS = 4
--- ListViewItem's selected fill, and its accent pill
-local SELECTED = { Color3 = Color.new(1, 1, 1), Transparency = 0.94 }
-local ACCENT = { Color3 = Color.fromRGB(237, 97, 105), Transparency = 0 }
-
-local SEARCH_PLACEHOLDER = "Search flags"
+local SEARCH_PLACEHOLDER = "Search for a flag"
+local SEARCH_ICON_SIZE = 14
+local SEARCH_ICON_INSET = 9
+local SEARCH_ICON_SLOT = 13
+local SEARCH_RIGHT_PADDING = 8
 local OVERWRITTEN_TOOLTIP = "This flag has been overwritten"
 local ICON_GUTTER = 22
 local INFO_ICON_SIZE = 14
@@ -268,13 +269,23 @@ local function createHeader(scope: Scope, horizontalPadding: number, nameInset: 
 	}
 end
 
+local function themeColor(scope: Scope, pick: (tokens: any) -> any): any
+	local tokens = ThemeProvider().Tokens
+	return scope:Computed(function(use)
+		return pick(unwrap(tokens, use))
+	end)
+end
+
+-- A step lighter than the row's tile, with an accent pill of an emphasis button's color
 local function createSelection(scope: Scope, isSelected: any): any
 	return View {
 		scope = scope,
 		Name = "Selection",
 		Size = UDim2.fromScale(1, 1),
 		cornerRadius = UDim.new(0, ITEM_RADIUS),
-		backgroundStyle = SELECTED,
+		backgroundStyle = themeColor(scope, function(tokens)
+			return tokens.Color.Surface.Surface_200
+		end),
 		Visible = isSelected,
 		children = {
 			Pill = View {
@@ -284,7 +295,9 @@ local function createSelection(scope: Scope, isSelected: any): any
 				Position = UDim2.fromScale(0, 0.5),
 				Size = UDim2.fromOffset(3, 16),
 				cornerRadius = UDim.new(0, 2),
-				backgroundStyle = ACCENT,
+				backgroundStyle = themeColor(scope, function(tokens)
+					return tokens.Color.ActionEmphasis.Background
+				end),
 			}
 		}
 	}
@@ -333,6 +346,7 @@ local function createListRow(scope: Scope, slot: any, props: {
 	OnSecondaryActivated: (() -> ())?,
 	Columns: { [string]: any },
 }): any
+	slot.Tiled = scope:Value(false)
 	return View {
 		scope = scope,
 		Name = props.Name,
@@ -346,6 +360,12 @@ local function createListRow(scope: Scope, slot: any, props: {
 				Position = UDim2.fromOffset(ITEM_INSET_X, ITEM_INSET_Y),
 				Size = UDim2.new(1, -ITEM_INSET_X * 2, 1, -ITEM_INSET_Y * 2),
 				cornerRadius = UDim.new(0, ITEM_RADIUS),
+				backgroundStyle = scope:Computed(function(use)
+					if not unwrap(slot.Tiled, use) then
+						return nil
+					end
+					return unwrap(ThemeProvider().Tokens, use).Color.Surface.Surface_100
+				end),
 				stateLayer = { affordance = "Background" },
 				onActivated = props.OnActivated,
 				onSecondaryActivated = props.OnSecondaryActivated,
@@ -427,6 +447,7 @@ end
 
 local function bindFlagRow(page: Page, slot: any, index: number)
 	local flag: FlagData? = page.Editor.GetFlag(index)
+	slot.Tiled:set(index % 2 == 1)
 	slot.Key = if flag then flag.Key else nil
 	slot.KeyValue:set(slot.Key)
 	slot.Name:set(if flag then flag.Name else "")
@@ -528,6 +549,7 @@ end
 
 local function bindOverrideRow(page: Page, slot: any, index: number)
 	local flag: FlagData? = page.Editor.GetOverride(index)
+	slot.Tiled:set(index % 2 == 1)
 	slot.Key = if flag then flag.Key else nil
 	slot.KeyValue:set(slot.Key)
 	slot.Name:set(if flag then flag.Name else "")
@@ -589,6 +611,52 @@ local function createTab(scope: Scope, states: FlagEditorStates, id: number, chi
 	}
 end
 
+--[[
+	The search box, like Studio's. Foundation's SearchInput draws its magnifier
+	from an icon font, which renders thick here, so the box is made from the
+	input SearchInput is made from.
+]]
+local function createSearchBox(page: Page, scope: Scope): any
+	return BaseTextInput {
+		scope = scope,
+		text = page.States.Search,
+		placeholder = SEARCH_PLACEHOLDER,
+		size = InputSize.Small,
+		variant = InputVariant.Standard,
+		radius = Radius.Circle,
+		hasClearButton = true,
+		horizontalPadding = {
+			left = UDim.new(0, SEARCH_ICON_INSET),
+			right = UDim.new(0, SEARCH_RIGHT_PADDING),
+		},
+		onChanged = function(text: string)
+			searchTextChanged(page, text)
+		end,
+		leadingElement = function(leadingScope: Scope): any
+			return View {
+				scope = leadingScope,
+				Position = leadingScope:Computed(function(use)
+					return UDim2.fromOffset(0, ((TOOLBAR_HEIGHT - unwrap(ThemeProvider().Tokens, use).Stroke.Standard) / 2) + 2)
+				end),
+				Size = UDim2.fromOffset(SEARCH_ICON_SLOT, SEARCH_ICON_SIZE),
+				ClipsDescendants = false,
+				tag = "anchor-center-left",
+				children = {
+					Image {
+						scope = leadingScope,
+						Name = "SearchIcon",
+						Image = Style.SEARCH_ICON,
+						Size = UDim2.fromOffset(SEARCH_ICON_SIZE, SEARCH_ICON_SIZE),
+						imageStyle = themeColor(leadingScope, function(tokens)
+							return tokens.Color.Content.Default
+						end),
+					}
+				}
+			}
+		end,
+	}
+end
+
 -- Where the table starts, which is under the toolbar
 local TOOLBAR_GAP = ROW_SPACING + math.round(TOOLBAR_HEIGHT * 0.2)
 local TABLE_TOP = TOOLBAR_HEIGHT + TOOLBAR_GAP
@@ -609,17 +677,7 @@ local function createViewFlags(page: Page, scope: Scope, flagList: any): any
 					Size = UDim2.new(0, 0, 0, TOOLBAR_HEIGHT),
 					flexItem = { FlexMode = "Fill" },
 					children = {
-						SearchInput {
-							scope = scope,
-							text = states.Search,
-							placeholder = SEARCH_PLACEHOLDER,
-							size = InputSize.Small,
-							variant = InputVariant.Standard,
-							width = UDim.new(1, 0),
-							onChanged = function(text: string)
-								searchTextChanged(page, text)
-							end
-						}
+						createSearchBox(page, scope)
 					}
 				},
 				SearchDivider = View {

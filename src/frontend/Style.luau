@@ -25,7 +25,8 @@ local Style = {
 	BODY_SIZE = 14,
 
 	ICON = "assets/Icon.ico",
-	LOGO = "assets/logo.png"
+	LOGO = "assets/logo.png",
+	SEARCH_ICON = "assets/SearchIcon.png"
 }
 
 type Scope = Types.Scope
