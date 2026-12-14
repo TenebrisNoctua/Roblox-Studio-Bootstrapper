@@ -1,6 +1,6 @@
-# Roblox Studio Mod Manager (Luau)
+# Roblox Studio Bootstrapper
 
-This repository is the full source of the Roblox Studio Mod Manager application, ported from [MaximumADHD](https://github.com/MaximumADHD/)'s Roblox Studio Mod Manager project, from C# to Luau.
+This repository is the full source of the Roblox Studio Bootstrapper application, ported from [MaximumADHD](https://github.com/MaximumADHD/)'s Roblox Studio Mod Manager project, from C# to Luau.
 
 The application uses Fusion and Fusion Foundation, albeit heavily modified to run on Luwow.
 
