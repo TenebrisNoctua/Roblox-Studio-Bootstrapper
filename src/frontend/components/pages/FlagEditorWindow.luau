@@ -68,8 +68,7 @@ local ITEM_INSET_Y = 2
 local ITEM_RADIUS = 4
 local SEARCH_PLACEHOLDER = "Search for a flag"
 local SEARCH_ICON_SIZE = 14
-local SEARCH_ICON_INSET = 9
-local SEARCH_ICON_SLOT = 13
+local SEARCH_ICON_INSET = 7
 local SEARCH_RIGHT_PADDING = 8
 local OVERWRITTEN_TOOLTIP = "This flag has been overwritten"
 local ICON_GUTTER = 22
@@ -633,25 +632,16 @@ local function createSearchBox(page: Page, scope: Scope): any
 			searchTextChanged(page, text)
 		end,
 		leadingElement = function(leadingScope: Scope): any
-			return View {
+			return Image {
 				scope = leadingScope,
-				Position = leadingScope:Computed(function(use)
-					return UDim2.fromOffset(0, ((TOOLBAR_HEIGHT - unwrap(ThemeProvider().Tokens, use).Stroke.Standard) / 2) + 2)
-				end),
-				Size = UDim2.fromOffset(SEARCH_ICON_SLOT, SEARCH_ICON_SIZE),
-				ClipsDescendants = false,
+				Name = "SearchIcon",
+				Image = Style.SEARCH_ICON,
+				Position = UDim2.fromScale(0, 0.5),
+				Size = UDim2.fromOffset(SEARCH_ICON_SIZE, SEARCH_ICON_SIZE),
 				tag = "anchor-center-left",
-				children = {
-					Image {
-						scope = leadingScope,
-						Name = "SearchIcon",
-						Image = Style.SEARCH_ICON,
-						Size = UDim2.fromOffset(SEARCH_ICON_SIZE, SEARCH_ICON_SIZE),
-						imageStyle = themeColor(leadingScope, function(tokens)
-							return tokens.Color.Content.Default
-						end),
-					}
-				}
+				imageStyle = themeColor(leadingScope, function(tokens)
+					return tokens.Color.Content.Default
+				end),
 			}
 		end,
 	}
