@@ -56,9 +56,8 @@ function Manager.fetchVersionHistory(channelName: string, channelToken: string):
 	local deployLogs = StudioDeployLogs.get(Manager.AllowUnsupportedVersions, channelName, channelToken)
 
 	local isDefaultChannel = deployLogs.ChannelName == "LIVE" or deployLogs.ChannelName == "zbeta"
-	local channelValid = deployLogs.ChannelName == channelName or deployLogs.ChannelName == "zbeta"
 
-	if channelValid then
+	if deployLogs.ChannelValid then
 		if channelName ~= "" then
 			state.ChannelData.ChannelName = channelName
 		end
@@ -74,7 +73,7 @@ function Manager.fetchVersionHistory(channelName: string, channelToken: string):
 		Versions = if deployLogs:HasHistory() then sortedVersions(deployLogs.CurrentLogs) else {},
 		TargetVersion = state.TargetVersion,
 		AllowTargetSelection = deployLogs:HasHistory() and isDefaultChannel,
-		ChannelValid = channelValid
+		ChannelValid = deployLogs.ChannelValid
 	}
 end
 

@@ -21,6 +21,7 @@ export type StudioDeployLogs = setmetatable<
 		LastDeployHistory: string,
 		LastVersionGuid: string,
 		ChannelName: string,
+		ChannelValid: boolean,
 		AllowUnsupported: boolean,
 		-- In the history's order, the latest version last when it isn't in the history yet
 		CurrentLogs: { DeployLog },
@@ -39,21 +40,24 @@ local function readHistory(jsonHistory: string): { { string } }
 	return entries
 end
 
--- The given channel's latest version, falling back to LIVE when the channel or token can't be used.
--- zbeta wins when it's up.
-local function getLatest(channelName: string, channelToken: string): ClientVersionInfo
+-- The given channel's latest version, and whether the channel and token could be used. It falls back to LIVE
+-- when they can't. zbeta wins over LIVE when it's up, but not over another channel.
+local function getLatest(channelName: string, channelToken: string): (ClientVersionInfo, boolean)
 	local ok, latest = pcall(ClientVersionInfo.get, channelName, Platform.getStudioBinaryType(), channelToken)
-	if not ok then
-		-- Invalid channel or token, fallback to LIVE
-		latest = ClientVersionInfo.get("LIVE", Platform.getStudioBinaryType())
+	local channelValid = ok and latest:Success()
+	if channelValid and string.lower(channelName) ~= "live" then
+		return latest, true
 	end
 
 	local betaOk, latestBeta = pcall(ClientVersionInfo.get, "zbeta")
 	if betaOk and latestBeta:Success() then
-		latest = latestBeta
+		return latestBeta, channelValid
 	end
 
-	return latest
+	if not channelValid then
+		latest = ClientVersionInfo.get("LIVE", Platform.getStudioBinaryType())
+	end
+	return latest, channelValid
 end
 
 -- Rebuilds the logs from the history, without the unsupported versions unless they're allowed
@@ -105,14 +109,16 @@ function StudioDeployLogs.get(allowUnsupported: boolean?, channelName: string?, 
 			LastDeployHistory = "",
 			LastVersionGuid = "",
 			ChannelName = "",
+			ChannelValid = false,
 			AllowUnsupported = allow,
 			CurrentLogs = {},
 		}, StudioDeployLogs)
 		logCache[allow] = logs
 	end
 
-	local latest = getLatest(channelName or "LIVE", channelToken or "")
+	local latest, channelValid = getLatest(channelName or "LIVE", channelToken or "")
 	logs.ChannelName = latest.ChannelName
+	logs.ChannelValid = channelValid
 
 	-- If a platform has no version history (such as Mac), it uses the latest version available.
 	local jsonHistory = if Platform.hasVersionHistory() then HistoryCache.get() else ""
