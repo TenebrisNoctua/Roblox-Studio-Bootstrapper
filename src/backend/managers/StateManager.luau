@@ -40,6 +40,7 @@ export type ChannelManifest = typeof(DEFAULT_CHANNEL_DATA)
 export type State = {
 	TargetVersion: string,
 	DisableFlagWarning: boolean,
+	HasSessionFlags: boolean,
 	VersionData: VersionManifest,
 	ChannelData: ChannelManifest,
 	FileManifest: { [string]: string },
@@ -75,6 +76,9 @@ local function normalize(decoded: any): State
 	end
 	if type(state.DisableFlagWarning) ~= "boolean" then
 		state.DisableFlagWarning = false
+	end
+	if type(state.HasSessionFlags) ~= "boolean" then
+		state.HasSessionFlags = false
 	end
 	state.VersionData = withDefaults(state.VersionData, DEFAULT_VERSION_DATA)
 	state.ChannelData = withDefaults(state.ChannelData, DEFAULT_CHANNEL_DATA)

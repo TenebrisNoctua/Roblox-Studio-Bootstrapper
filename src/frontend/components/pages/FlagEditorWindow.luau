@@ -8,9 +8,11 @@ local Style = require("@Frontend/Style")
 local DialogWindow = require("@Frontend/components/DialogWindow")
 local FlagCreatorDialog = require("@Frontend/components/FlagCreatorDialog")
 local BusyOverlay = require("@Frontend/components/BusyOverlay")
+local NameTooltip = require("@Frontend/components/NameTooltip")
 local Notification = require("@Frontend/components/Notification")
 local VirtualList = require("@Frontend/components/VirtualList")
 local BaseTextInput = require("@Foundation/Components/BaseTextInput")
+local getStateLayerStyle = require("@Foundation/Components/Interactable/getStateLayerStyle")
 
 local Foundation = Packages.Foundation
 
@@ -25,6 +27,7 @@ local ThemeProvider = Foundation.ThemeProvider
 local Tooltip = Foundation.Tooltip
 local View = Foundation.View
 
+local ControlState = Foundation.Enums.ControlState
 local ButtonVariant = Foundation.Enums.ButtonVariant
 local Orientation = Foundation.Enums.Orientation
 local IconName = Foundation.Enums.IconName
@@ -33,6 +36,7 @@ local InputVariant = Foundation.Enums.InputVariant
 local PopoverSide = Foundation.Enums.PopoverSide
 local Radius = Foundation.Enums.Radius
 
+local blendColors = Foundation.Utility.blendColors
 local unwrap = Foundation.Utility.unwrap
 
 local VIEW_FLAGS = 1
@@ -93,11 +97,24 @@ export type FlagEditorContext = {
 	Closed: (() -> ())?
 }
 
+type RowProps = {
+	Name: string,
+	IsSelected: any,
+	OnActivated: () -> (),
+	OnSecondaryActivated: (() -> ())?,
+	-- The name's color, and the room left before it
+	NameStyle: any?,
+	NameInset: any?,
+	-- The columns after the name
+	Columns: { [string]: any }
+}
+
 type Page = {
 	States: FlagEditorStates,
 	Editor: Types.FlagEditorCallbacks,
 	Context: FlagEditorContext,
 	Toast: any,
+	NameTooltip: NameTooltip.NameTooltipController,
 	FlagList: any,
 	OverrideList: any
 }
@@ -333,19 +350,46 @@ local function createOverwrittenMark(scope: Scope, overwritten: any): any
 	}
 end
 
+local function createNameCell(page: Page, scope: Scope, slot: any, row: RowProps, inset: any): any
+	local area: any
+	area = View {
+		scope = scope,
+		Name = "Name",
+		Position = scope:Computed(function(use)
+			return UDim2.fromOffset(unwrap(inset, use), 0)
+		end),
+		Size = scope:Computed(function(use)
+			return UDim2.new(NAME_WIDTH, -(unwrap(inset, use) + 8), 1, 0)
+		end),
+		stateLayer = { affordance = "None" },
+		onStateChanged = function(state)
+			slot.State:set(state)
+			if state == ControlState.Hover then
+				page.NameTooltip.Show(unwrap(area), unwrap(slot.Name))
+			elseif state == ControlState.Default then
+				page.NameTooltip.Hide()
+			end
+		end,
+		onActivated = row.OnActivated,
+		onSecondaryActivated = row.OnSecondaryActivated,
+		children = { createCellText(scope, slot.Name, { textStyle = row.NameStyle }) },
+	}
+	return area
+end
+
 --[[
 	A row of the list, with a rounded item inset in it that
 	takes the hover, the clicks and the selection, so they all have the same
 	shape. The columns go in the item.
 ]]
-local function createListRow(scope: Scope, slot: any, props: {
-	Name: string,
-	IsSelected: any,
-	OnActivated: () -> (),
-	OnSecondaryActivated: (() -> ())?,
-	Columns: { [string]: any },
-}): any
+local function createListRow(page: Page, scope: Scope, slot: any, props: RowProps): any
 	slot.Tiled = scope:Value(false)
+	-- The hover and presses of the item, or of the name over it
+	slot.State = scope:Value(ControlState.Default)
+
+	local columns = table.clone(props.Columns)
+	columns.Name = createNameCell(page, scope, slot, props, props.NameInset or 0)
+
 	return View {
 		scope = scope,
 		Name = props.Name,
@@ -360,12 +404,17 @@ local function createListRow(scope: Scope, slot: any, props: {
 				Size = UDim2.new(1, -ITEM_INSET_X * 2, 1, -ITEM_INSET_Y * 2),
 				cornerRadius = UDim.new(0, ITEM_RADIUS),
 				backgroundStyle = scope:Computed(function(use)
-					if not unwrap(slot.Tiled, use) then
-						return nil
-					end
-					return unwrap(ThemeProvider().Tokens, use).Color.Surface.Surface_100
+					local tokens = unwrap(ThemeProvider().Tokens, use)
+					local tile = tokens.Color.Surface.Surface_100
+					return blendColors({
+						Color3 = tile.Color3,
+						Transparency = if unwrap(slot.Tiled, use) then tile.Transparency else 1,
+					}, getStateLayerStyle(tokens, nil, unwrap(slot.State, use)))
 				end),
-				stateLayer = { affordance = "Background" },
+				stateLayer = { affordance = "None" },
+				onStateChanged = function(state)
+					slot.State:set(state)
+				end,
 				onActivated = props.OnActivated,
 				onSecondaryActivated = props.OnSecondaryActivated,
 				children = {
@@ -376,7 +425,7 @@ local function createListRow(scope: Scope, slot: any, props: {
 						-- The columns line up with the header's, 12 pixels into the row
 						Position = UDim2.fromOffset(12 - ITEM_INSET_X, 4 - ITEM_INSET_Y),
 						Size = UDim2.new(1, -(12 - ITEM_INSET_X) * 2, 1, -(4 - ITEM_INSET_Y) * 2),
-						children = props.Columns,
+						children = columns,
 					},
 				},
 			},
@@ -416,7 +465,7 @@ local function createFlagRow(page: Page, scope: Scope, slot: any): any
 		return if unwrap(slot.Overridden, use) then ICON_GUTTER else 0
 	end)
 
-	return createListRow(scope, slot, {
+	return createListRow(page, scope, slot, {
 		Name = "FlagRow",
 		IsSelected = isSelectedRow(scope, slot, states.SelectedFlag),
 		OnActivated = function()
@@ -427,17 +476,10 @@ local function createFlagRow(page: Page, scope: Scope, slot: any): any
 				copyFlagName(page, slot.Key)
 			end
 		end,
+		NameStyle = textStyle,
+		NameInset = nameInset,
 		Columns = {
 			OverwrittenMark = createOverwrittenMark(scope, slot.Overridden),
-			Name = createCellText(scope, slot.Name, {
-				Position = scope:Computed(function(use)
-					return UDim2.new(0, unwrap(nameInset, use), 0.5, 0)
-				end),
-				Size = scope:Computed(function(use)
-					return UDim2.new(NAME_WIDTH, -(unwrap(nameInset, use) + 8), 1, 0)
-				end),
-				textStyle = textStyle,
-			}),
 			Type = createCell(scope, "Type", NAME_WIDTH, TYPE_WIDTH, createCellText(scope, slot.Type, { textStyle = textStyle })),
 			Value = createCell(scope, "Value", NAME_WIDTH + TYPE_WIDTH, VALUE_WIDTH, createCellText(scope, slot.Value, { textStyle = textStyle })),
 		},
@@ -445,6 +487,7 @@ local function createFlagRow(page: Page, scope: Scope, slot: any): any
 end
 
 local function bindFlagRow(page: Page, slot: any, index: number)
+	page.NameTooltip.Hide()
 	local flag: FlagData? = page.Editor.GetFlag(index)
 	slot.Tiled:set(index % 2 == 1)
 	slot.Key = if flag then flag.Key else nil
@@ -530,16 +573,13 @@ local function createOverrideRow(page: Page, scope: Scope, slot: any): any
 	slot.Value = scope:Value("")
 	slot.IsBoolFlag = scope:Value(false)
 
-	return createListRow(scope, slot, {
+	return createListRow(page, scope, slot, {
 		Name = "OverrideRow",
 		IsSelected = isSelectedRow(scope, slot, states.SelectedOverride),
 		OnActivated = function()
 			states.SelectedOverride:set(slot.Key)
 		end,
 		Columns = {
-			Name = createCellText(scope, slot.Name, {
-				Size = UDim2.new(NAME_WIDTH, -8, 1, 0),
-			}),
 			Type = createCell(scope, "Type", NAME_WIDTH, TYPE_WIDTH, createCellText(scope, slot.Type)),
 			Value = createCell(scope, "Value", NAME_WIDTH + TYPE_WIDTH, VALUE_WIDTH, createValueEditor(page, scope, slot)),
 		}
@@ -547,6 +587,7 @@ local function createOverrideRow(page: Page, scope: Scope, slot: any): any
 end
 
 local function bindOverrideRow(page: Page, slot: any, index: number)
+	page.NameTooltip.Hide()
 	local flag: FlagData? = page.Editor.GetOverride(index)
 	slot.Tiled:set(index % 2 == 1)
 	slot.Key = if flag then flag.Key else nil
@@ -806,12 +847,14 @@ return function(scope: Scope, callbacks: Callbacks, context: FlagEditorContext):
 	}
 
 	local toast, toastController = Notification(scope)
+	local nameTooltip, nameTooltipController = NameTooltip(scope)
 
 	page = {
 		States = states,
 		Editor = callbacks.FlagEditor,
 		Context = context,
 		Toast = toastController,
+		NameTooltip = nameTooltipController,
 		FlagList = nil,
 		OverrideList = nil
 	}
@@ -854,6 +897,8 @@ return function(scope: Scope, callbacks: Callbacks, context: FlagEditorContext):
 		ViewFlags = createTab(scope, states, VIEW_FLAGS, createViewFlags(page, scope, flagList)),
 		Overrides = createTab(scope, states, OVERRIDES, createOverrides(page, scope, overrideList)),
 		CopyToast = toast,
+		NameRuler = nameTooltip.Ruler,
+		NameTooltip = nameTooltip.Tooltip,
 		LoadingRing = BusyOverlay(scope, states.Busy)
 	}
 

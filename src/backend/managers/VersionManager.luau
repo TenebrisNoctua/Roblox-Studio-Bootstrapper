@@ -51,11 +51,14 @@ end
 
 --// Module Functions
 
+function Manager.isDefaultChannel(channelName: string): boolean
+	local name = string.lower(channelName)
+	return name == "live" or name == "zbeta"
+end
+
 function Manager.fetchVersionHistory(channelName: string, channelToken: string): VersionHistory
 	local state = StateManager.get()
 	local deployLogs = StudioDeployLogs.get(Manager.AllowUnsupportedVersions, channelName, channelToken)
-
-	local isDefaultChannel = deployLogs.ChannelName == "LIVE" or deployLogs.ChannelName == "zbeta"
 
 	if deployLogs.ChannelValid then
 		if channelName ~= "" then
@@ -72,7 +75,7 @@ function Manager.fetchVersionHistory(channelName: string, channelToken: string):
 	return {
 		Versions = if deployLogs:HasHistory() then sortedVersions(deployLogs.CurrentLogs) else {},
 		TargetVersion = state.TargetVersion,
-		AllowTargetSelection = deployLogs:HasHistory() and isDefaultChannel,
+		AllowTargetSelection = deployLogs:HasHistory() and Manager.isDefaultChannel(deployLogs.ChannelName),
 		ChannelValid = deployLogs.ChannelValid
 	}
 end
@@ -119,7 +122,7 @@ function Manager.getVersionInfo(targetVersion: string): ClientVersionInfo.Client
 	end
 
 	state.VersionData.LatestGuid_x64 = build.VersionGuid
-	return ClientVersionInfo.fromLog(build)
+	return ClientVersionInfo.new(build.VersionId, build.VersionGuid, logData.ChannelName)
 end
 
 function Manager.openReleasePage(releaseTag: string)

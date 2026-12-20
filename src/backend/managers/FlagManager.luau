@@ -150,9 +150,13 @@ local function loadFlagNames(): { [string]: boolean }
 end
 
 -- The client's flags and their values, without the place filters
-local function fetchClientSettings(): { [string]: string }
+local function fetchClientSettings(channelName: string?): { [string]: string }
 	local json = {}
-	local data = Json.decode(Http.get(CLIENT_SETTINGS_URL .. Platform.getClientSettingsApplication()))
+	local url = CLIENT_SETTINGS_URL .. Platform.getClientSettingsApplication()
+	if channelName then
+		url ..= `/bucket/{channelName}`
+	end
+	local data = Json.decode(Http.get(url))
 
 	for key, value in data.applicationSettings or {} do
 		if not endsWith(key, "_PlaceFilter") then
@@ -343,9 +347,10 @@ end
 	Writes the overrides as ClientAppSettings.json,
 	into Roblox's ClientSettings folder, where Studio reads it now, and on
 	Windows into Studio's own as well. On MacOS Studio's app is left as it is.
+	With an early access channel, they're only in the file until the next start removes them.
 ]]
-function Manager.applyFlags()
-	local json = Json.object()
+function Manager.applyFlags(channelName: string?)
+	local json = Json.object(if channelName then fetchClientSettings(channelName) else nil)
 	for flagName, flag in flagRegistry() do
 		json[flagName] = flag.Value
 	end
@@ -355,6 +360,16 @@ function Manager.applyFlags()
 		fs.writeFile(Paths.join(Paths.getStudioClientSettingsDirectory(), "ClientAppSettings.json"), file)
 	end
 	fs.writeFile(Paths.join(Paths.getClientSettingsDirectory(), "ClientAppSettings.json"), file)
+	StateManager.get().HasSessionFlags = channelName ~= nil
+end
+
+function Manager.removeSessionFlags()
+	if not StateManager.get().HasSessionFlags then return end
+
+	local ok, problem = pcall(Manager.applyFlags)
+	if not ok then
+		print(`[FlagManager] Couldn't remove the early access flags: {problem}`)
+	end
 end
 
 function Manager.closed()

@@ -652,6 +652,20 @@ local function installMac(session: Session): boolean
 	return true
 end
 
+local function applyFlags(session: Session, channelName: string)
+	local isEarlyAccess = channelName ~= ""
+		and not VersionManager.isDefaultChannel(channelName)
+		and StateManager.get().VersionData.VersionGuid == session.BuildVersion
+
+	if isEarlyAccess then
+		echo(session, `Fetching the early access flags of {channelName}...`)
+		local ok, problem = pcall(FlagManager.applyFlags, channelName)
+		if ok then return end
+		echo(session, `Couldn't apply the early access flags, launching without them: {problem}`)
+	end
+	FlagManager.applyFlags()
+end
+
 --// Module Functions
 
 --[[
@@ -753,7 +767,7 @@ function Manager.bootstrap(feed: Feed, targetVersion: string, options: Bootstrap
 
 		if sessionOptions.ApplyModManagerPatches then
 			echo(session, "Applying flag configuration...")
-			FlagManager.applyFlags()
+			applyFlags(session, versionInfo.ChannelName)
 		end
 
 		setProgress(session, 1, 1, true)

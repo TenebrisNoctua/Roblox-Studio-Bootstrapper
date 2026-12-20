@@ -41,6 +41,7 @@ end
 
 --// Initializer
 StateManager.load()
+FlagManager.removeSessionFlags()
 
 return mergeCallbacks(
 	stateCallbacks(),
