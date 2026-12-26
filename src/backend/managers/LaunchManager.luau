@@ -22,7 +22,7 @@ local function allFiles(folder: string, into: { string }?): { string }
 		local path = folder .. "/" .. entry.name
 		if entry.type == "dir" then
 			allFiles(path, files)
-		elseif entry.type == "file" then
+		elseif entry.type == "file" and entry.name ~= ".DS_Store" then -- Finder's, not a mod
 			table.insert(files, path)
 		end
 	end
@@ -136,6 +136,12 @@ function Manager.launchStudio(forceReinstall: boolean, bootstrapper: any): boole
 
 	copyModFiles()
 
+	if not Paths.isStudioInstalled() then
+		StateManager.save()
+		print("[LaunchManager] Roblox Studio isn't installed")
+		return false
+	end
+
 	local versionRegistry = state.VersionData
 	versionRegistry.LastExecutedVersion = versionRegistry.VersionGuid
 
@@ -165,6 +171,12 @@ function Manager.openStudioDirectory()
 	process.open(Paths.getStudioDirectory())
 end
 
+function Manager.getStudioContentDirectory(): string?
+	if not Platform.isMac() then return nil end
+	local content = Paths.join(Paths.getStudioContentDirectory(), "content")
+	return if fs.exists(content) then content else nil
+end
+
 function Manager.returnCallbacks()
 	return {
 		Main = {
@@ -172,6 +184,9 @@ function Manager.returnCallbacks()
 			LaunchStudio = Manager.launchStudio,
 			OpenModFolder = Manager.openModFolder,
 			OpenStudioDirectory = Manager.openStudioDirectory,
+		},
+		App = {
+			GetStudioContentDirectory = Manager.getStudioContentDirectory
 		}
 	}
 end

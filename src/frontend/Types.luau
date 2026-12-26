@@ -108,6 +108,8 @@ export type FlagEditorStates = {
 
 export type AppCallbacks = {
 	GetReleaseTag: () -> string,
+	-- The mod manager's own Studio's content folder
+	GetStudioContentDirectory: () -> string?,
 	-- The program is ending, the state should be saved.
 	Exiting: () -> ()
 }

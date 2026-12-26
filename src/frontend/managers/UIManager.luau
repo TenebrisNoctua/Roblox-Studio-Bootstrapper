@@ -1,5 +1,7 @@
 const signal = require("@Luwow/signal")
 const task = require("@Luwow/task")
+const system = require("@Noctua/os")
+const process = require("@Noctua/process")
 
 const Packages = require("@Frontend/Packages")
 const Types = require("@Frontend/Types")
@@ -65,7 +67,7 @@ function Manager.initialize(backendCallbacks: Callbacks)
 	-- Foundation's buttons and checkboxes label in bold, the app's are regular
 	Instances.weightSubstitutes.Bold = "Regular"
 
-	local studioContent = RobloxContent.findStudioContent()
+	local studioContent = callbacks.App.GetStudioContentDirectory() or RobloxContent.findStudioContent()
 	if studioContent then
 		RobloxContent.setDirectory(studioContent)
 	end
@@ -236,6 +238,12 @@ function Manager.exit()
 	exited = true
 
 	pcall(callbacks.App.Exiting)
+	
+	-- TODO: Remove once UDC is fixed
+	if system.platform() == "macos" then
+		process.exit(0)
+	end
+
 	Manager.Pages = {}
 	WindowManager.closeAll()
 end

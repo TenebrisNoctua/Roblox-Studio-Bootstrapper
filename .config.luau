@@ -9,6 +9,6 @@ return {
             Backend = "./src/backend",
             Foundation = "./Packages/_Index/tenebrisnoctua_fusionfoundation@0.7.1/fusionfoundation/Foundation"
         },
-        dlls = "./libraries"
+        dlls = "./runner/libraries"
     }
 }

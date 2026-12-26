@@ -27,14 +27,14 @@ end
 
 -- The client settings application the flag editor reads values from
 function Platform.getClientSettingsApplication(): string
-	return if Platform.isMac() then "MacDesktopClient" else "PCDesktopClient"
+	return if Platform.isMac() then "MacStudioApp" else "PCDesktopClient"
 end
 
 --[[
 	Where a Mac Studio version's zip is on the CDN, under setup.rbxcdn.com.
 ]]
 function Platform.getMacDownloadFolder(): string
-	return if os.arch() == "arm64" then "mac/arm64" else "mac"
+	return "channel/common/" .. (if os.arch() == "arm64" then "mac/arm64" else "mac")
 end
 
 -- Whether the deploy history names the versions' guids, so an older version can be picked. The Mac one hides them.

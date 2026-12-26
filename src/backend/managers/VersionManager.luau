@@ -4,13 +4,16 @@ const ClientVersionInfo = require("@Backend/classes/ClientVersionInfo")
 const StudioDeployLogs = require("@Backend/classes/StudioDeployLogs")
 const StateManager = require("@Backend/managers/StateManager")
 
-const REPO_OWNER = "MaximumADHD"
-const REPO_NAME = "Roblox-Studio-Mod-Manager"
-const REPO_BRANCH = "main"
+const Http = require("@Backend/tools/Http")
+const Json = require("@Backend/tools/Json")
+
+const REPO_OWNER = "TenebrisNoctua"
+const REPO_NAME = "Roblox-Studio-Bootstrapper"
+const LATEST_RELEASE_URL = `https://api.github.com/repos/{REPO_OWNER}/{REPO_NAME}/releases/latest`
 
 local Manager = {
-	ReleaseTag = "v2026.12.14",
-	BaseConfigUrl = `https://raw.githubusercontent.com/{REPO_OWNER}/{REPO_NAME}/{REPO_BRANCH}/Config/`,
+	ReleaseTag = "v2026.12.27",
+	BaseConfigUrl = `https://raw.githubusercontent.com/MaximumADHD/Roblox-Studio-Mod-Manager/main/Config/`,
 	AllowUnsupportedVersions = false
 }
 
@@ -133,13 +136,22 @@ function Manager.getInstalledVersion(): string
 	return StateManager.get().VersionData.VersionGuid
 end
 
--- The mod manager's latest release tag, nil when it can't be fetched
+--[[
+	The latest published release's tag on GitHub
+--]]
 function Manager.fetchLatestReleaseTag(): string?
-	-- fix later if I add my own release tag system lol
-	--local ok, releaseTag = pcall(Http.get, Manager.BaseConfigUrl .. "LatestReleaseTag.txt")
-	--if not ok then return nil end
-	--return string.match(releaseTag, "^%s*(.-)%s*$")
-	return Manager.ReleaseTag
+	local ok, result = pcall(function()
+		return Json.decode(Http.get(LATEST_RELEASE_URL, {
+			["User-Agent"] = REPO_NAME,
+			Accept = "application/vnd.github+json"
+		})).tag_name
+	end)
+
+	if not ok or type(result) ~= "string" then
+		print(`[VersionManager] Couldn't fetch the latest release: {result}`)
+		return nil
+	end
+	return result
 end
 
 function Manager.returnCallbacks()

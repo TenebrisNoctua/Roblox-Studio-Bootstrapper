@@ -587,11 +587,21 @@ local function install(session: Session, versionId: string): boolean
 	return true
 end
 
+-- Removes what an installation that was interrupted left in the downloads folder
+local function clearDownloads(downloads: string)
+	for _, entry in fs.listdir(downloads) do
+		local path = Paths.join(downloads, entry.name)
+		if entry.type == "dir" then
+			pcall(fs.rmdir, path, true)
+		else
+			pcall(fs.remove, path)
+		end
+	end
+end
+
 --[[
 	The installation on macOS, where Studio is one app in one zip for the
-	Mac's architecture rather than packages: it's extracted beside the
-	installed app, then takes its place, so a failed install leaves the
-	installed one as it was.
+	Mac's architecture rather than packages.
 ]]
 local function installMac(session: Session): boolean
 	local zipName = `{session.BuildVersion}-RobloxStudioApp.zip`
@@ -603,7 +613,10 @@ local function installMac(session: Session): boolean
 
 	setStatus(session, "Installing Roblox Studio...")
 	echo(session, `Installing {url}`)
-	setProgress(session, 0, Http.contentLength(url, headers()) or 0, false)
+	clearDownloads(downloads)
+
+	local expectedSize = Http.contentLength(url, headers())
+	setProgress(session, 0, expectedSize or 0, false)
 
 	session.Downloading[zipPath] = true
 	local ok, result = pcall(Http.download, url, zipPath, headers())
@@ -611,6 +624,10 @@ local function installMac(session: Session): boolean
 	if not ok then
 		pcall(fs.remove, zipPath)
 		return fail(session, `ERROR WHILE INSTALLING: {result}`, 2)
+	end
+	if expectedSize and result ~= expectedSize then
+		pcall(fs.remove, zipPath)
+		return fail(session, `ERROR WHILE INSTALLING: {zipName} expected size: {expectedSize} but got: {result}`, 2)
 	end
 	session.Progress += result
 
@@ -622,7 +639,6 @@ local function installMac(session: Session): boolean
 		fs.rmdir(staging, true)
 	end
 
-	-- The zip is made by ditto, and only ditto restores all of it.
 	local extractOk, extracted = pcall(process.run, { "ditto", "-x", "-k", zipPath, staging })
 	pcall(fs.remove, zipPath)
 
