@@ -7,16 +7,25 @@ type Scope = Types.Scope
 local OverlayManager = {}
 
 local overlayProvider: { instance: any?, screen: any? }? = nil
-local mainOverlay: any? = nil
 local activeOverlay: any? = nil
+local overlays: { any } = {}
+
+--// Local Functions
+
+local function forget(overlay: any)
+	local index = table.find(overlays, overlay)
+	if index then
+		table.remove(overlays, index)
+	end
+end
 
 --// Module Functions
 
 -- Registers the main window's overlay, the one Foundation was initialized with
 function OverlayManager.initialize(provider: { instance: any?, screen: any? }, overlay: any)
 	overlayProvider = provider
-	mainOverlay = overlay
 	activeOverlay = overlay
+	table.insert(overlays, overlay)
 end
 
 function OverlayManager.isInitialized(): boolean
@@ -29,17 +38,24 @@ function OverlayManager.activate(overlay: any)
 		return
 	end
 
+	forget(overlay)
+	table.insert(overlays, overlay)
+
 	activeOverlay = overlay
 	overlayProvider.instance = overlay
 	overlayProvider.screen = overlay
 end
 
--- To be called when a window closes: if its overlay was the active one, the main window's is again
+--[[
+	To be called when a window closes: if its overlay was the active one, the
+	window used before it has the active one again.
+]]
 function OverlayManager.release(overlay: any)
-	if activeOverlay ~= overlay or not mainOverlay or overlay == mainOverlay then
-		return
+	forget(overlay)
+	local previous = overlays[#overlays]
+	if activeOverlay == overlay and previous then
+		OverlayManager.activate(previous)
 	end
-	OverlayManager.activate(mainOverlay)
 end
 
 return OverlayManager

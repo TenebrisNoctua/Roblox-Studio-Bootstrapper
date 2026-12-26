@@ -199,7 +199,7 @@ end
 	When the installed Studio isn't the
 	expected version, asks to update, then installs it. Yields until it's done.
 ]]
-function Manager.bringUpToDate(expectedVersion: string, updateReason: string, owner: any?)
+function Manager.bringUpToDate(expectedVersion: string, updateReason: string)
 	local currentVersion = callbacks.Bootstrap.GetInstalledVersion()
 	if currentVersion == expectedVersion then return end
 
@@ -213,7 +213,6 @@ function Manager.bringUpToDate(expectedVersion: string, updateReason: string, ow
 			CloseButtonText = "No",
 			DefaultButton = "Primary",
 			Icon = "Warning",
-			Owner = owner,
 		})
 
 		proceed = result == "Primary"

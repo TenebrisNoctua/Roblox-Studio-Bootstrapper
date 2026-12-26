@@ -277,7 +277,7 @@ local function editFlags(page: Page)
 	local versionGuid = page.Callbacks.Main.GetCurrentVersion()
 	WindowManager.hide(context.Window)
 
-	context.UIManager.bringUpToDate(versionGuid, "Some newer flags might be missing.", context.Window)
+	context.UIManager.bringUpToDate(versionGuid, "Some newer flags might be missing.")
 	context.UIManager.openFlagEditor()
 
 	WindowManager.show(context.Window)
